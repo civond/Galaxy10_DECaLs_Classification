@@ -111,6 +111,7 @@ def main():
     )
 
     model.export("efficientnet_galaxy")
+    model.save_weights('./checkpoints/my_checkpoint')
 
     df = pd.DataFrame({
             "training_loss": training_loss,
