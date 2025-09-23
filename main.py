@@ -1,8 +1,8 @@
 import tensorflow as tf
 from tensorflow.keras import layers, models
 from tensorflow.keras.applications import EfficientNetB0
-from tensorflow.keras.callbacks import Callback
-
+from tensorflow.keras.callbacks import Callback, EarlyStopping
+import pandas as pd
 from sklearn.model_selection import train_test_split
 import h5py
 
@@ -11,7 +11,7 @@ from utils.dataset import GalaxyDataset
 
 
 
-num_epochs = 20
+num_epochs = 50
 
 def main():
     # Load the HDF5 file
@@ -63,7 +63,12 @@ def main():
             print(f"  Train Loss: {logs['loss']:.4f}, Train Acc: {logs['accuracy']:.4f}")
             print(f"  Valid Loss: {logs['val_loss']:.4f}, Valid Acc: {logs['val_accuracy']:.4f}")
 
-
+    early_stop = EarlyStopping(
+        monitor='val_loss',     # metric to monitor
+        patience=5,             # number of epochs with no improvement to wait
+        restore_best_weights=True,  # revert to the best weights after stopping
+        verbose=1
+    )
 
     # Create model
     model = models.Sequential()
@@ -101,10 +106,20 @@ def main():
         train_ds,
         validation_data=val_ds,
         epochs=num_epochs,
-        callbacks=[EpochMetricsLogger()],
+        callbacks=[EpochMetricsLogger(), early_stop],
         verbose=1
     )
 
     model.export("efficientnet_galaxy")
+
+    df = pd.DataFrame({
+            "training_loss": training_loss,
+            "training_acc": training_acc,
+            "validation_loss": validation_loss,
+            "validation_acc": validation_acc
+        })
+    df.to_csv("tf_training_metrics_normal.csv", index=False)
+
+
 if __name__ == "__main__":
     main()
